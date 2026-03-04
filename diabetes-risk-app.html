@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DiabRisk — Intelligent Health Assessment</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=Libre+Baskerville:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0d0d0d;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --accent: #c0392b;
+    --accent-soft: #e74c3c;
+    --gold: #b8963e;
+    --safe: #1a7a4a;
+    --warn: #d4890a;
+    --muted: #6b6356;
+    --border: #c8bfaf;
+    --shadow: rgba(13,13,13,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background-color: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1.5px solid var(--ink);
+    padding: 20px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 50;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .logo-mark span {
+    color: var(--accent);
+  }
+
+  .logo-sub {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  .header-badge {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    color: var(--muted);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 280px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .hero-left {
+    padding: 56px 48px;
+    border-right: 1.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hero-eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 4vw, 3.4rem);
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-right {
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 24px;
+    background: var(--cream);
+  }
+
+  .hero-desc {
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: var(--muted);
+    max-width: 380px;
+    font-family: 'Libre Baskerville', serif;
+    font-style: italic;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 32px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .stat-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── FORM GRID ── */
+  .form-wrapper {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 360px);
+  }
+
+  .form-sidebar {
+    border-right: 1.5px solid var(--ink);
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: sticky;
+    top: 62px;
+    height: fit-content;
+  }
+
+  .sidebar-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .nav-item:hover { border-color: var(--border); color: var(--ink); }
+  .nav-item.active { border-color: var(--ink); color: var(--ink); background: var(--cream); }
+
+  .nav-num {
+    font-size: 0.58rem;
+    color: var(--gold);
+    font-weight: 500;
+    min-width: 16px;
+  }
+
+  /* ── FORM MAIN ── */
+  .form-main {
+    padding: 48px;
+  }
+
+  .section {
+    margin-bottom: 56px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--gold);
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .section-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .fields-grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  /* ── FIELD ── */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field label {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .field input,
+  .field select {
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    padding: 10px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  .field input::placeholder { color: var(--border); }
+
+  .field input:focus,
+  .field select:focus {
+    border-bottom-color: var(--ink);
+  }
+
+  .select-wrap {
+    position: relative;
+  }
+
+  .select-wrap::after {
+    content: '↓';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* Toggle pills for binary fields */
+  .pill-group {
+    display: flex;
+    gap: 0;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+  }
+
+  .pill-group input[type="radio"] { display: none; }
+
+  .pill-group label {
+    flex: 1;
+    text-align: center;
+    padding: 10px 16px;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .pill-group label:last-of-type { border-right: none; }
+
+  .pill-group input[type="radio"]:checked + label {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  /* Activity level custom */
+  .activity-group {
+    display: flex;
+    gap: 0;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+  }
+
+  .activity-group input[type="radio"] { display: none; }
+
+  .activity-group label {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+  }
+
+  .activity-group label:last-of-type { border-right: none; }
+
+  .activity-group input[type="radio"]:checked + label {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* Stress slider */
+  .slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stress-display {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    color: var(--accent);
+    min-width: 28px;
+    display: inline-block;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--ink);
+    border-radius: 0;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+
+  .stress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--border);
+  }
+
+  /* ── SUBMIT ── */
+  .submit-strip {
+    border-top: 1.5px solid var(--ink);
+    padding: 32px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--cream);
+  }
+
+  .submit-note {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--muted);
+    max-width: 380px;
+    line-height: 1.7;
+  }
+
+  .btn-predict {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 18px 40px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-predict::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: var(--accent);
+    transition: width 0.3s ease;
+    z-index: 0;
+  }
+
+  .btn-predict:hover::before { width: 100%; }
+  .btn-predict span { position: relative; z-index: 1; }
+
+  .btn-predict .arrow {
+    font-size: 1.1rem;
+    transition: transform 0.2s;
+    position: relative; z-index: 1;
+  }
+
+  .btn-predict:hover .arrow { transform: translateX(6px); }
+
+  .btn-predict:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ── RESULT PANEL ── */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,13,13,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .result-overlay.visible { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+
+  .result-card {
+    background: var(--paper);
+    width: min(580px, 90vw);
+    position: relative;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    border: 1.5px solid var(--ink);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-top {
+    padding: 40px 44px 32px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .result-eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .result-category {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .result-category.low { color: var(--safe); }
+  .result-category.pre { color: var(--warn); }
+  .result-category.high { color: var(--accent); }
+
+  .result-bar-wrap {
+    height: 4px;
+    background: var(--cream);
+    margin-top: 20px;
+    overflow: hidden;
+  }
+
+  .result-bar {
+    height: 100%;
+    transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 0;
+  }
+
+  .result-bar.low { background: var(--safe); }
+  .result-bar.pre { background: var(--warn); }
+  .result-bar.high { background: var(--accent); }
+
+  .result-bottom {
+    padding: 28px 44px 36px;
+  }
+
+  .result-message {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 28px;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn-close {
+    padding: 12px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-close:hover { background: var(--ink); color: var(--paper); }
+
+  .btn-reset {
+    padding: 12px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-reset:hover { border-color: var(--muted); color: var(--ink); }
+
+  /* Loading state */
+  .loading-pulse {
+    display: none;
+    gap: 6px;
+  }
+
+  .loading-pulse.active { display: flex; }
+
+  .dot {
+    width: 6px; height: 6px;
+    background: var(--paper);
+    border-radius: 50%;
+    animation: pulse 0.9s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Error */
+  .error-banner {
+    display: none;
+    margin: 0 48px 24px;
+    padding: 14px 20px;
+    border: 1px solid var(--accent);
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    background: rgba(192,57,43,0.06);
+  }
+
+  .error-banner.visible { display: block; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    header { padding: 16px 24px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-left { border-right: none; border-bottom: 1.5px solid var(--ink); padding: 36px 24px; }
+    .hero-right { padding: 28px 24px; }
+    .form-wrapper { grid-template-columns: 1fr; }
+    .form-sidebar { display: none; }
+    .form-main { padding: 28px 24px; }
+    .submit-strip { flex-direction: column; gap: 20px; padding: 28px 24px; }
+    .fields-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">Diab<span>Risk</span></div>
+    <div class="logo-sub">Clinical Assessment</div>
+  </div>
+  <div class="header-badge">Neural Network v1.0</div>
+</header>
+
+<div class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">AI-Powered Risk Stratification</div>
+    <h1 class="hero-title">
+      Predict your<br>
+      <em>diabetes risk</em><br>
+      with precision.
+    </h1>
+  </div>
+  <div class="hero-right">
+    <p class="hero-desc">
+      Enter your clinical and lifestyle parameters below. Our trained neural network will classify your risk profile across three categories — Low Risk, Prediabetes, or High Risk.
+    </p>
+    <div class="stats-row">
+      <div class="stat">
+        <span class="stat-num">94.9%</span>
+        <span class="stat-label">Val. accuracy</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">6,000</span>
+        <span class="stat-label">Training samples</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">15</span>
+        <span class="stat-label">Input features</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="riskForm">
+<div class="form-wrapper">
+  <aside class="form-sidebar">
+    <div class="sidebar-title">Sections</div>
+    <div class="nav-item active" onclick="scrollTo('sec1')">
+      <span class="nav-num">01</span> Demographics
+    </div>
+    <div class="nav-item" onclick="scrollTo('sec2')">
+      <span class="nav-num">02</span> Blood Markers
+    </div>
+    <div class="nav-item" onclick="scrollTo('sec3')">
+      <span class="nav-num">03</span> Lifestyle
+    </div>
+    <div class="nav-item" onclick="scrollTo('sec4')">
+      <span class="nav-num">04</span> History
+    </div>
+  </aside>
+
+  <main class="form-main">
+    <!-- Section 1: Demographics -->
+    <section class="section" id="sec1">
+      <div class="section-header">
+        <span class="section-num">01</span>
+        <span class="section-title">Demographics & Body</span>
+      </div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Age (years)</label>
+          <input type="number" name="age" placeholder="e.g. 45" min="1" max="120" required>
+        </div>
+        <div class="field">
+          <label>Gender</label>
+          <div class="pill-group">
+            <input type="radio" name="gender" id="gMale" value="Male" required>
+            <label for="gMale">Male</label>
+            <input type="radio" name="gender" id="gFemale" value="Female">
+            <label for="gFemale">Female</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>BMI (kg/m²)</label>
+          <input type="number" name="bmi" placeholder="e.g. 24.5" step="0.1" min="10" max="70" required>
+        </div>
+        <div class="field">
+          <label>Blood Pressure (mmHg)</label>
+          <input type="number" name="blood_pressure" placeholder="e.g. 120" min="60" max="250" required>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Blood Markers -->
+    <section class="section" id="sec2">
+      <div class="section-header">
+        <span class="section-num">02</span>
+        <span class="section-title">Blood & Metabolic Markers</span>
+      </div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Fasting Glucose (mg/dL)</label>
+          <input type="number" name="fasting_glucose_level" placeholder="e.g. 95" min="40" max="400" required>
+        </div>
+        <div class="field">
+          <label>Insulin Level (μIU/mL)</label>
+          <input type="number" name="insulin_level" placeholder="e.g. 10.5" step="0.1" min="0" max="200" required>
+        </div>
+        <div class="field">
+          <label>HbA1c Level (%)</label>
+          <input type="number" name="HbA1c_level" placeholder="e.g. 5.7" step="0.1" min="3" max="15" required>
+        </div>
+        <div class="field">
+          <label>Cholesterol (mg/dL)</label>
+          <input type="number" name="cholesterol_level" placeholder="e.g. 200" min="50" max="500" required>
+        </div>
+        <div class="field">
+          <label>Triglycerides (mg/dL)</label>
+          <input type="number" name="triglycerides_level" placeholder="e.g. 150" min="20" max="1000" required>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Lifestyle -->
+    <section class="section" id="sec3">
+      <div class="section-header">
+        <span class="section-num">03</span>
+        <span class="section-title">Lifestyle Factors</span>
+      </div>
+      <div class="fields-grid wide">
+        <div class="field">
+          <label>Physical Activity Level</label>
+          <div class="activity-group">
+            <input type="radio" name="physical_activity_level" id="paLow" value="Low" required>
+            <label for="paLow">Low</label>
+            <input type="radio" name="physical_activity_level" id="paMod" value="Moderate">
+            <label for="paMod">Moderate</label>
+            <input type="radio" name="physical_activity_level" id="paHigh" value="High">
+            <label for="paHigh">High</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Daily Calorie Intake (kcal)</label>
+          <input type="number" name="daily_calorie_intake" placeholder="e.g. 2000" min="500" max="6000" required>
+        </div>
+        <div class="field">
+          <label>Sugar Intake (g/day)</label>
+          <input type="number" name="sugar_intake_grams_per_day" placeholder="e.g. 50" step="0.1" min="0" max="400" required>
+        </div>
+        <div class="field">
+          <label>Sleep Hours</label>
+          <input type="number" name="sleep_hours" placeholder="e.g. 7.5" step="0.5" min="1" max="24" required>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Stress Level — <span class="stress-display" id="stressVal">5</span></label>
+          <div class="slider-wrap">
+            <input type="range" name="stress_level" id="stressSlider" min="1" max="10" value="5" step="1">
+            <div class="stress-labels"><span>Minimal</span><span>Moderate</span><span>Severe</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Medical History -->
+    <section class="section" id="sec4">
+      <div class="section-header">
+        <span class="section-num">04</span>
+        <span class="section-title">Medical History</span>
+      </div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Family History of Diabetes</label>
+          <div class="pill-group">
+            <input type="radio" name="family_history_diabetes" id="fhYes" value="Yes" required>
+            <label for="fhYes">Yes</label>
+            <input type="radio" name="family_history_diabetes" id="fhNo" value="No">
+            <label for="fhNo">No</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="error-banner" id="errorBanner"></div>
+
+<div class="submit-strip">
+  <p class="submit-note">
+    This tool provides a machine-learning estimate only. Always consult a qualified healthcare professional for medical diagnosis and treatment.
+  </p>
+  <button type="submit" class="btn-predict" id="submitBtn">
+    <span>Analyse Risk</span>
+    <span class="arrow">→</span>
+    <div class="loading-pulse" id="loadingDots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </button>
+</div>
+
+</form>
+
+<!-- Result Modal -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <div class="result-top">
+      <div class="result-eyebrow">Assessment Complete — Risk Classification</div>
+      <div class="result-category" id="resultCategory">High Risk</div>
+      <div class="result-bar-wrap">
+        <div class="result-bar" id="resultBar"></div>
+      </div>
+    </div>
+    <div class="result-bottom">
+      <p class="result-message" id="resultMessage"></p>
+      <div class="result-actions">
+        <button class="btn-close" id="closeBtn">Close</button>
+        <button class="btn-reset" id="resetBtn">New Assessment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Stress slider
+  const slider = document.getElementById('stressSlider');
+  const stressVal = document.getElementById('stressVal');
+  slider.addEventListener('input', () => { stressVal.textContent = slider.value; });
+
+  // Smooth scroll nav
+  function scrollTo(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Intersection observer for sidebar nav
+  const sections = document.querySelectorAll('.section');
+  const navItems = document.querySelectorAll('.nav-item');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navItems.forEach((item, i) => {
+          item.classList.toggle('active', `sec${i+1}` === id);
+        });
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => observer.observe(s));
+
+  // Messages
+  const messages = {
+    'Low Risk': 'Your metabolic and lifestyle indicators are within healthy ranges. Continue maintaining regular physical activity, balanced nutrition, and routine check-ups to sustain this status.',
+    'Prediabetes': 'Your markers suggest a transitional metabolic state. This is a critical window for intervention — moderate dietary adjustments and increased physical activity can meaningfully reduce progression risk.',
+    'High Risk': 'Multiple indicators signal elevated diabetes risk. We strongly recommend consulting a healthcare professional promptly for comprehensive evaluation and a personalised management plan.'
+  };
+
+  const barWidths = { 'Low Risk': '28%', 'Prediabetes': '60%', 'High Risk': '92%' };
+  const barClasses = { 'Low Risk': 'low', 'Prediabetes': 'pre', 'High Risk': 'high' };
+
+  // Form submit
+  document.getElementById('riskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('submitBtn');
+    const dots = document.getElementById('loadingDots');
+    const err = document.getElementById('errorBanner');
+
+    err.classList.remove('visible');
+    btn.disabled = true;
+    dots.classList.add('active');
+
+    const fd = new FormData(e.target);
+    const payload = {
+      age: parseInt(fd.get('age')),
+      gender: fd.get('gender'),
+      bmi: parseFloat(fd.get('bmi')),
+      blood_pressure: parseInt(fd.get('blood_pressure')),
+      fasting_glucose_level: parseInt(fd.get('fasting_glucose_level')),
+      insulin_level: parseFloat(fd.get('insulin_level')),
+      HbA1c_level: parseFloat(fd.get('HbA1c_level')),
+      cholesterol_level: parseInt(fd.get('cholesterol_level')),
+      triglycerides_level: parseInt(fd.get('triglycerides_level')),
+      physical_activity_level: fd.get('physical_activity_level'),
+      daily_calorie_intake: parseInt(fd.get('daily_calorie_intake')),
+      sugar_intake_grams_per_day: parseFloat(fd.get('sugar_intake_grams_per_day')),
+      sleep_hours: parseFloat(fd.get('sleep_hours')),
+      stress_level: parseInt(fd.get('stress_level')),
+      family_history_diabetes: fd.get('family_history_diabetes')
+    };
+
+    // Validate radio groups
+    if (!payload.gender || !payload.physical_activity_level || !payload.family_history_diabetes) {
+      err.textContent = 'Please complete all selections before submitting.';
+      err.classList.add('visible');
+      btn.disabled = false;
+      dots.classList.remove('active');
+      return;
+    }
+
+    try {
+      const res = await fetch('http://localhost:8000/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const data = await res.json();
+      showResult(data.diabetes_risk_category);
+
+    } catch (error) {
+      err.textContent = `Connection error: Unable to reach the prediction API at localhost:8000. Ensure the FastAPI server is running.`;
+      err.classList.add('visible');
+    } finally {
+      btn.disabled = false;
+      dots.classList.remove('active');
+    }
+  });
+
+  function showResult(category) {
+    const el = document.getElementById('resultCategory');
+    const bar = document.getElementById('resultBar');
+    const msg = document.getElementById('resultMessage');
+    const overlay = document.getElementById('resultOverlay');
+
+    el.textContent = category;
+    el.className = 'result-category ' + (barClasses[category] || '');
+    bar.className = 'result-bar ' + (barClasses[category] || '');
+    msg.textContent = messages[category] || '';
+
+    overlay.classList.add('visible');
+    setTimeout(() => { bar.style.width = barWidths[category] || '50%'; }, 100);
+  }
+
+  document.getElementById('closeBtn').addEventListener('click', () => {
+    document.getElementById('resultOverlay').classList.remove('visible');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('resultOverlay').classList.remove('visible');
+    document.getElementById('riskForm').reset();
+    stressVal.textContent = '5';
+  });
+
+  document.getElementById('resultOverlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('visible');
+  });
+</script>
+</body>
+</html>
