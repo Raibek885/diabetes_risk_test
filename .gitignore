@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+
+dl/
+venv/
+.venv/
+
+
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+diabetes_risk_dataset.csv
